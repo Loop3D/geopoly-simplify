@@ -118,7 +118,37 @@ print(f"Contacts shape-lost (1 vert) : {result_500k['n_contact_shape_lost']}")
 print(f"Contacts diverged            : {result_500k['n_contact_diverged']}")
 ```
 
-See `examples/run_simplification.py` for a fully-commented walkthrough.
+### Coverage simplification (baseline, added in v1.0.1)
+
+```python
+# GEOS coverage simplification: shared edges are simplified once, so neighbours stay
+# coincident. No pre-processing or pinning. Needs Shapely >= 2.1 on GEOS >= 3.12.
+vector_simplify_file_two_stage(
+    input_file  = "geology_polygons.shp",
+    output_file = "geology_cs_100k.shp",
+    method      = "coverage_simplify",
+    threshold   = 100000,    # effective area in m²; GEOS tolerance = sqrt(threshold)
+)
+```
+
+### Evaluating a simplified map (added in v1.0.1)
+
+```python
+import geopandas as gpd
+from geopoly_metrics import unit_metrics, fault_topology_reference, fault_topology_metrics
+
+orig = gpd.read_file("geology_polygons.shp")
+simp = gpd.read_file("geology_500k.shp")
+
+# Per-unit 2D metrics (compression, length, sinuosity, location error, offset, area change)
+o = dict(zip(orig["CODE"], orig.geometry)); s = dict(zip(simp["CODE"], simp.geometry))
+m = {u: unit_metrics(o[u], s.get(u), variant="wholeunit") for u in o}
+
+# Fault coincidence and junction retention
+faults = gpd.read_file("faults.shp")
+ref = fault_topology_reference(orig, faults, unit_field="CODE")
+print(fault_topology_metrics(ref, simp))
+```
 
 ---
 
@@ -154,9 +184,13 @@ three-stage topology-preserving pipeline.
   pipeline tries ring-mode MVW (with progressive threshold reduction), then
   neighbour-clipping, then writes the original geometry as a last resort.
 
-- **Six available algorithms**: Decimation, Douglas-Peucker, Douglas-Peucker TP,
-  Bend Simplification, Visvalingam-Whyatt, Modified Visvalingam-Whyatt. MVW is
-  recommended for geological maps.
+- **Seven available methods**: Decimation, Douglas-Peucker, Douglas-Peucker TP,
+  Bend Simplification, Visvalingam-Whyatt, Modified Visvalingam-Whyatt, and (from v1.0.1)
+  GEOS coverage simplification (`coverage_simplify`). MVW is recommended for geological maps.
+
+- **Evaluation metrics** (`geopoly_metrics.py`, from v1.0.1): per-unit 2D metrics, fault
+  coincidence and junction retention, and cardinality and Shannon entropy of a model suite,
+  as defined in the accompanying paper.
 
 ---
 
@@ -185,25 +219,26 @@ three-stage topology-preserving pipeline.
 
 ### Citation
 
-If you use geopoly-simplify in your research, please cite:
+If you use geopoly-simplify in your research, please cite the paper and the version of the
+software you used. Each release has its own DOI on Zenodo (see the Versions panel of the
+record); v1.0.1 is the version used in the paper.
 
-### APA
-
-Joshi, R., Jessell, M., & Lindsay, M. (2025). *geopoly-simplify: Topology-preserving
+Joshi, R., Jessell, M., & Lindsay, M. (2026). *geopoly-simplify: Topology-preserving
 simplification of geological map vector data* (Version 1.0.0) [Software]. Zenodo.
-https://doi.org/10.5281/zenodo.20271988
+https://doi.org/10.5281/zenodo.20580179
 
-### BibTeX
+Joshi, R., Jessell, M., & Lindsay, M. (in review). Topology-preserving subsampling of
+geological maps for multiscale 3D modelling. *Geoscientific Model Development*.
 
 ```bibtex
-@software{joshi2025geopolysimplify,
+@software{joshi2026geopolysimplify,
   author    = {Joshi, Ranee and Jessell, Mark and Lindsay, Mark},
   title     = {{geopoly-simplify}: Topology-Preserving Simplification of
                Geological Map Vector Data},
-  year      = {2025},
+  year      = {2026},
   version   = {1.0.0},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.20580179,
+  doi       = {10.5281/zenodo.20580179},
   url       = {https://doi.org/10.5281/zenodo.20580179}
 }
 ```

@@ -4,18 +4,18 @@
   "creators": [
     {
       "name": "Joshi, Ranee",
-      "affiliation": ""
+      "affiliation": "Centre for Exploration Targeting, School of Earth Sciences, The University of Western Australia"
     },
     {
       "name": "Jessell, Mark",
-      "affiliation": ""
+      "affiliation": "Centre for Exploration Targeting, School of Earth Sciences, The University of Western Australia"
     },
     {
       "name": "Lindsay, Mark",
-      "affiliation": ""
+      "affiliation": "CSIRO Mineral Resources"
     }
   ],
-  "description": "geopoly-simplify is a Python tool for topology-preserving simplification of geological map polygon and fault-line shapefiles at multiple target scales. It implements a Modified Visvalingam-Whyatt algorithm within a three-stage pipeline: topology pre-processing (coordinate snapping, hairline overlap and gap correction, bidirectional fault-polygon vertex alignment), fault network simplification with polygon-boundary vertex pinning, and polygon simplification with junction pinning, unique geological contact preservation, and thin-body collapse prevention. Outputs are gap-free and overlap-free, with fault lines remaining aligned with polygon boundaries. Developed and tested on the GSWA Ninghan 1:500 000 and GSSA Flinders Ranges geological datasets.",
+  "description": "geopoly-simplify is a Python tool for topology-preserving simplification of geological map polygon and fault-line shapefiles at multiple target scales. It implements a Modified Visvalingam-Whyatt algorithm within a three-stage pipeline: topology pre-processing (coordinate snapping, hairline overlap and gap correction, bidirectional fault-polygon vertex alignment), fault network simplification with polygon-boundary vertex pinning, and polygon simplification with junction pinning, unique geological contact preservation, and thin-body collapse prevention. Outputs are gap-free and overlap-free, with fault lines remaining aligned with polygon boundaries. Developed and tested on the GSWA Ninghan 1:500 000 and GSSA Flinders Ranges geological datasets. Version 1.0.1 is the version used in Joshi, Jessell and Lindsay, 'Topology-preserving subsampling of geological maps for multiscale 3D modelling' (Geoscientific Model Development). It adds GEOS coverage simplification (method 'coverage_simplify', a baseline that keeps shared edges coincident) and the module geopoly_metrics.py with the paper's 2D map-unit metrics, fault coincidence and junction retention measures, and model-suite cardinality and entropy. The six existing methods are unchanged from v1.0.0.",
   "keywords": [
     "geological map simplification",
     "polygon simplification",
@@ -24,8 +24,17 @@
     "fault network",
     "GIS",
     "Python",
-    "geospatial"
+    "geospatial",
+    "coverage simplification",
+    "3D geological modelling"
   ],
   "license": "MIT",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Loop3D/geopoly-simplify",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
 }

@@ -7,6 +7,12 @@ Simplifies polygon and line shapefiles for geological maps while preserving
 topological integrity.  Designed for GSWA-style datasets where polygon features
 represent geological units and a separate line layer represents the fault network.
 
+Version 1.0.1 (the version used in Joshi, Jessell and Lindsay, Geoscientific Model
+Development) adds method='coverage_simplify' (GEOS coverage simplification, a baseline
+with no pre-processing or pinning; see vector_simplify_coverage) and the companion module
+geopoly_metrics.py with the paper's evaluation metrics.  The other six methods are
+unchanged from v1.0.0.
+
 The main entry point is  vector_simplify_file_two_stage().  It runs a
 three-stage pipeline:
 
@@ -140,8 +146,8 @@ three successive fallbacks are tried:
      always contains the same number of features as the input; reduce the
      threshold to obtain a simplified result for these features.
 
-Six simplification algorithms
--------------------------------
+Seven simplification methods
+------------------------------
 1. Decimation              — nth-point removal (Tobler 1966, Miller 2004)
 2. Douglas-Peucker         — perpendicular distance (Douglas & Peucker 1973)
 3. Douglas-Peucker TP      — topology-preserving GEOS variant (Saalfeld 1999)
@@ -150,6 +156,9 @@ Six simplification algorithms
 6. Modified Visvalingam-Whyatt — topology-preserving two-stage pipeline with
                                fault network consistency (arc caching, junction
                                pinning, boundary preservation, contact pinning)
+7. Coverage simplification — GEOS CoverageSimplifier via shapely.coverage_simplify
+                               (added in v1.0.1; baseline, no pre-processing or pinning;
+                               tolerance = sqrt(threshold))
 
 Key parameters
 --------------
@@ -166,7 +175,7 @@ preprocess        : if True (default), run Stage 0 topology pre-processing
 snap_decimals     : decimal places for coordinate grid in Stage 0 (default 7)
 """
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 __author__  = "Ranee Joshi"
 __license__ = "MIT"
 
@@ -2477,6 +2486,66 @@ def simplify_fault_network(fault_file: str, threshold: float,
 #              preservation, and unique geological contact pinning
 # =============================================================================
 
+def vector_simplify_coverage(input_file, output_file, threshold, simplify_boundary=True):
+    """
+    GEOS coverage simplification of a polygon layer (baseline method, added in v1.0.1).
+
+    Simplifies all polygons together with shapely.coverage_simplify (GEOS
+    CoverageSimplifier), which applies Visvalingam-Whyatt to each edge shared by
+    two polygons once, so neighbouring polygons keep identical boundaries and the
+    nodes where three or more polygons meet are kept. Unlike the other methods it
+    runs no Stage 0 pre-processing and no fault, junction or thin-body pinning.
+
+    Parameters
+    ----------
+    input_file        : polygon shapefile; must be a valid coverage (no gaps or
+                        overlaps between polygons)
+    output_file       : output shapefile (same schema and attributes)
+    threshold         : effective area threshold in m², as for the Visvalingam-
+                        Whyatt methods. GEOS removes a vertex when its effective
+                        area is below the square of its distance tolerance, so the
+                        tolerance passed to GEOS is sqrt(threshold).
+    simplify_boundary : also simplify the outer boundary of the coverage
+                        (default True)
+
+    Requires Shapely 2.1 or later built on GEOS 3.12 or later.
+    """
+    import shapely
+    from shapely.geometry import shape, mapping as _mapping
+    if not hasattr(shapely, 'coverage_simplify'):
+        raise RuntimeError("coverage_simplify needs Shapely >= 2.1 with GEOS >= 3.12 "
+                           f"(found Shapely {shapely.__version__})")
+    t0 = time.time()
+    with fiona.open(input_file, 'r') as src:
+        meta = src.meta.copy()
+        records = list(src)
+    geoms = np.array([shape(r['geometry']) for r in records], dtype=object)
+    if not shapely.coverage_is_valid(geoms):
+        print("  Warning: the input is not a valid coverage; shared edges with gaps or "
+              "overlaps are simplified separately.")
+    simplified = shapely.coverage_simplify(geoms, tolerance=float(math.sqrt(threshold)),
+                                           simplify_boundary=simplify_boundary)
+    n_in  = int(sum(shapely.get_num_coordinates(geoms)))
+    n_out = int(sum(shapely.get_num_coordinates(simplified)))
+    written = 0
+    with fiona.open(output_file, 'w', **meta) as dst:
+        for r, g in zip(records, simplified):
+            if g is None or g.is_empty:
+                continue
+            if g.geom_type == 'Polygon' and meta['schema']['geometry'] == 'MultiPolygon':
+                g = MultiPolygon([g])
+            dst.write({'geometry': _mapping(g), 'properties': dict(r['properties'])})
+            written += 1
+    print(f"Coverage simplification: {len(records)} features, {n_in} -> {n_out} "
+          f"coordinates at {threshold:,} m² ({time.time() - t0:.2f} s)")
+    return {
+        'method': 'coverage_simplify', 'threshold': threshold,
+        'features_processed': len(records), 'features_simplified': written,
+        'coordinates_in': n_in, 'coordinates_out': n_out,
+        'output_file': output_file, 'status': 'SUCCESS',
+    }
+
+
 def vector_simplify_file_two_stage(
         input_file,
         output_file,
@@ -2515,9 +2584,17 @@ def vector_simplify_file_two_stage(
     valid_methods = [
         'decimation', 'douglas_peucker', 'douglas_peucker_tp',
         'bend_simplify', 'visvalingam_whyatt', 'modified_visvalingam_whyatt',
+        'coverage_simplify',
     ]
     if method not in valid_methods:
         raise ValueError(f"Method must be one of: {', '.join(valid_methods)}")
+
+    # GEOS coverage simplification is a separate, single-call path: it needs no
+    # pre-processing, fault network or pinning (see vector_simplify_coverage).
+    if method == 'coverage_simplify':
+        return vector_simplify_coverage(
+            input_file, output_file, threshold,
+            simplify_boundary=kwargs.get('simplify_boundary', True))
 
     if soft_tolerance is None:
         soft_tolerance = threshold / 10.0

@@ -7,13 +7,16 @@ authors:
   - family-names: "Joshi"
     given-names: "Ranee"
     email: "raneejoshi@gmail.com"
+    affiliation: "The University of Western Australia"
   - family-names: "Jessell"
     given-names: "Mark"
+    affiliation: "The University of Western Australia"
   - family-names: "Lindsay"
     given-names: "Mark"
+    affiliation: "CSIRO Mineral Resources"
 
-date-released: "2026-06-07"
-version: "1.0.0"
+date-released: "2026-12-23"
+version: "1.0.1"
 license: MIT
 
 repository-code: "https://github.com/Loop3D/geopoly-simplify"
@@ -26,7 +29,10 @@ abstract: >
   simplification with polygon-boundary pinning, and polygon simplification with junction
   pinning, geological contact preservation, and thin-body collapse prevention.
   The tool produces gap-free, overlap-free outputs in which fault lines remain aligned
-  with polygon boundaries across all target scales.
+  with polygon boundaries across all target scales. Version 1.0.1 adds GEOS coverage
+  simplification as a baseline method and a metrics module (2D map-unit metrics, fault
+  coincidence and junction retention, model-suite cardinality and entropy), matching the
+  methods of the accompanying Geoscientific Model Development paper.
 
 keywords:
   - geological map
@@ -35,6 +41,7 @@ keywords:
   - Visvalingam-Whyatt
   - fault network
   - GIS
+  - coverage simplification
 
 references:
   - type: article
@@ -68,3 +75,10 @@ references:
     end: 122
     year: 1973
     doi: "10.3138/FM57-6770-U75U-7727"
+
+  - type: software
+    title: "Shapely"
+    authors:
+      - family-names: "Gillies"
+        given-names: "Sean"
+    doi: "10.5281/zenodo.5597138"
